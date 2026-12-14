@@ -42,15 +42,7 @@ def manifest():
 
 @app.route('/icon.png')
 def icon_png():
-    img = Image.new('RGBA', (256, 256), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([(10, 10), (246, 246)], radius=48, fill='#1C2536', outline='#28A745', width=10)
-    draw.rounded_rectangle([(45, 34), (211, 48)], radius=6, fill='#28A745')
-    draw.text((105, 115), 'RPG', fill='#FFFFFF')
-    buf = io.BytesIO()
-    img.save(buf, format='PNG')
-    buf.seek(0)
-    return send_file(buf, mimetype='image/png')
+    return send_file('nome_da_sua_imagem.png', mimetype='image/png')
 
 @app.route('/novo_servico', methods=['POST'])
 def novo_servico():
