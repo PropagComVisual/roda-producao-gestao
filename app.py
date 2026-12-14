@@ -36,7 +36,6 @@ def registrar_pontos(usuario, perfil, num_os, etapa, data_prazo, hora_prazo):
         "data_registro": agora_str(), "semana_ref": sem
     }).execute()
     return pts, no_prazo
-
 @app.route('/manifest.json')
 def manifest():
     return send_file('manifest.json', mimetype='application/manifest+json')
@@ -68,6 +67,7 @@ def novo_servico():
         "historico_movimentos": json.dumps(hist)
     }).execute()
     return jsonify({"ok": True})
+
 @app.route('/api/alertas')
 def api_alertas():
     if 'user' not in session:
@@ -94,7 +94,6 @@ def api_alertas():
         if diff <= 86400 or (p == 'MONTADOR' and r.get('montador_resp') == u) or (p == 'SUPERVISOR' and ('ENCAMINHADA' in (r.get('status_etapa') or '') or 'CONCLUIDA' in (r.get('status_etapa') or ''))):
             res.append({'os': r['numero_os'], 'cliente': r['cliente'], 'status': r['status_etapa'], 'atrasado': diff <= 0, 'min': int(abs(diff)//60) if diff <= 0 else 0, 'hrs': round(diff/3600, 1) if diff > 0 else 0})
     return jsonify(res)
-
 @app.route('/registrar_download', methods=['POST'])
 def registrar_download():
     if 'user' not in session:
@@ -149,9 +148,10 @@ def ver_pasta_web(oid):
     for i, u in enumerate(fotos, 1):
         arqs.append((f"Prova_{i}", u))
     itens = ""
+    base_prev = "https://drive." + "google." + "com/file/d/"
     for na, ua in arqs:
         fid = ua.split('id=')[-1] if 'id=' in ua else ''
-        prev = f"https://google.com{fid}/preview" if fid else ua
+        prev = f"{base_prev}{fid}/preview" if fid else ua
         ql = logs.get(na, [])
         bdl = f" <a href='{ua}' target='_blank' onclick=\"marcarDl({oid}, '{na}')\" class='btn {'br' if ql else 'bg'}'>{'Baixado (Baixar novamente)' if ql else 'Baixar Original'}</a>"
         iq = f" <span style='background:#e2e3e5;color:#111;padding:6px 10px;border-radius:4px;font-size:12px;font-weight:bold'>Baixado por: {', '.join(ql)}</span>" if ql else ""
@@ -209,9 +209,11 @@ def index():
     h += "<button id='tab_conc' onclick=\"abrirAba('conc')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Servicos Concluidos (Por Mes)</button><button id='tab_rank' onclick=\"abrirAba('rank')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Pontuacao & Bonus Semanal</button></div>"
     if perfil == 'MASTER':
         lu = "".join([f"<li>{u['nome']} (<b>{u['perfil']}</b> - Senha: {u['senha']}) <a href='/del_user/{u['id']}' style='color:red'>[X]</a></li>" for u in todos_u if u['perfil'] != 'MASTER'])
-        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDrive(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><div style='background:#f8f9fa;padding:10px;border-radius:6px;margin-bottom:8px'><b>Processos / Setores da OS:</b><br><label style='margin-right:10px'><input type='checkbox' name='proc' value='Impressao Digital' style='width:auto'> Impressao Digital</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Impressao UV/Plotter' style='width:auto'> Impressao UV/Plotter</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Corte/Router/Laser' style='width:auto'> Corte/Router/Laser</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Serralheria/Estrutura' style='width:auto'> Serralheria/Estrutura</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Acabamento/Laminacao' style='width:auto'> Acabamento/Laminacao</label><label><input type='checkbox' name='proc' value='Instalacao/Montagem' style='width:auto'> Instalacao/Montagem</label></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts Originais (Google Drive):</b></label><input type='file' id='f_lays' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO NO GOOGLE DRIVE</button></form></div>"""
+        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDrive(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><div style='background:#f8f9fa;padding:10px;border-radius:6px;margin-bottom:8px'><b>Processos / Setores da OS:</b><br><label style='margin-right:10px'><input type='checkbox' name='proc' value='Impressao Digital' style='width:auto'> Impressao Digital</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Impressao UV/Plotter' style='width:auto'> Impressao UV/Plotter</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Corte/Router/Laser' style='width:auto'> Corte/Router/Laser</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Serralheria/Estrutura' style='width:auto'> Serralheria/Estrutura</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Acabamento/Laminacao' style='width:auto'> Acabamento/Laminacao</label><label style='margin-right:10px'><input type='checkbox' name='proc' value='Instalacao/Montagem' style='width:auto'> Instalacao/Montagem</label></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts Originais (Google Drive):</b></label><input type='file' id='f_lays' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO NO GOOGLE DRIVE</button></form></div>"""
         h += f"<div id='sec_users' class='card' style='display:none;border-top:4px solid #007bff'><h3>Cadastrar Novo Usuario</h3><form method='POST' action='/add_user'><input type='text' name='nome' placeholder='Nome' required><input type='text' name='senha' placeholder='Senha' required><select name='perfil'><option value='OPERADOR'>Operador de Producao</option><option value='MONTADOR'>Supervisor de Montagem</option><option value='SUPERVISOR'>Supervisor de Producao</option><option value='SUPERIOR'>Diretoria / Superior</option></select><button type='submit' class='btn bb'>+ CADASTRAR</button></form><ul>{lu}</ul></div>"
     h += "<div id='sec_os'>"
+    base_prev = "https://drive." + "google." + "com/file/d/"
+    base_wa = "https://api." + "whatsapp." + "com/send?phone=55"
     for r in ativas:
         if perfil == 'MONTADOR' and r.get('montador_resp') != user:
             continue
@@ -225,19 +227,20 @@ def index():
         links = f"<a href='/pasta/{r['id']}' class='btn bz'>Abrir Pasta & Preview</a>"
         if r.get('caminho_pdf'):
             fid = r['caminho_pdf'].split('id=')[-1] if 'id=' in r['caminho_pdf'] else ''
-            prev = f"https://google.com{fid}/preview" if fid else r['caminho_pdf']
+            prev = f"{base_prev}{fid}/preview" if fid else r['caminho_pdf']
             links += f"<button onclick=\"abrirPreview('{prev}','OS {r['numero_os']}')\" class='btn bb'>Preview OS</button><a href='{r['caminho_pdf']}' target='_blank' onclick=\"marcarDl({r['id']},'OS_{r['numero_os']}.pdf')\" class='btn bg'>Baixar OS</a>"
         for idx, l in enumerate(lays, 1):
             fid = l.split('id=')[-1] if 'id=' in l else ''
-            prev = f"https://google.com{fid}/preview" if fid else l
+            prev = f"{base_prev}{fid}/preview" if fid else l
             links += f"<button onclick=\"abrirPreview('{prev}','Layout {idx}')\" class='btn bd'>Preview Layout {idx}</button><a href='{l}' target='_blank' onclick=\"marcarDl({r['id']},'Layout_{idx}')\" class='btn bg'>Baixar L{idx}</a>"
         lf = f"<div style='margin-top:8px'><b>Fotos Prova:</b> " + "".join([f"<a href='{f}' target='_blank' class='btn bg'>Foto {i}</a>" for i, f in enumerate(fotos, 1)]) + "</div>" if fotos and perfil in ('MASTER','SUPERIOR','SUPERVISOR') else ""
         chk_html = montar_checklist(r) if perfil in ('MASTER','SUPERIOR','SUPERVISOR') else ""
         ent_box = f"<div style='background:#e7f3ff;padding:8px;border-radius:5px;margin-top:6px'><b>Dados Entrega/Montagem:</b> {ent.get('endereco','')} | <b>Contato:</b> {ent.get('contato','')} <a href='{ent.get('maps','#')}' target='_blank' class='btn bb'>Abrir Google Maps</a></div>" if ent.get('endereco') else ""
         prot_box = ""
         if prot.get('recebedor'):
+            tel_limpo = "".join(filter(str.isdigit, prot.get('tel','')))
             msg_p = quote(f"PROTOCOLO DE ENTREGA - OS {r['numero_os']} ({r['cliente']})\nRecebido por: {prot['recebedor']} ({prot.get('tel','')})\nHorario: {prot.get('horario','')}\nItens Entregues: {prot.get('itens','')}\nFotos Prova: {len(fotos)} anexadas no Drive.")
-            prot_box = f"<div style='background:#d4edda;padding:8px;border-radius:5px;margin-top:6px'><b>Protocolo Entrega:</b> Recebido por {prot['recebedor']} em {prot.get('horario','')} | Itens: {prot.get('itens','')}<br><a href='https://whatsapp.com{re.sub(r'\\D','',prot.get('tel',''))}&text={msg_p}' target='_blank' class='btn bg'>Enviar Protocolo WhatsApp</a> <a href='mailto:{prot.get('email','')}?subject=Protocolo%20Entrega%20OS%20{r['numero_os']}&body={msg_p}' class='btn bb'>Enviar por E-mail</a></div>"
+            prot_box = f"<div style='background:#d4edda;padding:8px;border-radius:5px;margin-top:6px'><b>Protocolo Entrega:</b> Recebido por {prot['recebedor']} em {prot.get('horario','')} | Itens: {prot.get('itens','')}<br><a href='{base_wa}{tel_limpo}&text={msg_p}' target='_blank' class='btn bg'>Enviar Protocolo WhatsApp</a> <a href='mailto:{prot.get('email','')}?subject=Protocolo%20Entrega%20OS%20{r['numero_os']}&body={msg_p}' class='btn bb'>Enviar por E-mail</a></div>"
         ped_box = ""
         if peds and perfil in ('SUPERVISOR','MASTER','OPERADOR'):
             ped_box = "<div style='background:#fff3cd;padding:8px;border-radius:5px;margin-top:6px'><b>Pedidos de Material (Operador):</b><ul>" + "".join([f"<li>[{p['data']}] <b>{p['operador']}:</b> {p['itens']} ({p['status']})</li>" for p in peds]) + "</ul></div>"
@@ -255,7 +258,7 @@ def index():
             oo = "".join([f"<option value='{o['nome']}'>{o['nome']}</option>" for o in ops])
             om = "".join([f"<option value='{m['nome']}'>{m['nome']}</option>" for m in mts])
             ac += f"<form method='POST' action='/atribuir_op/{r['id']}' style='margin-top:6px'><select name='operador' style='width:auto;display:inline-block'>{oo}</select> <button type='submit' class='btn bo'>Encaminhar Operador</button></form>"
-            ac += f"<form method='POST' action='/atribuir_mt/{r['id']}' style='margin-top:6px;background:#eef6ff;padding:8px;border-radius:5px'><b>Liberar Entrega / Montagem:</b><br><select name='montador' style='width:auto;display:inline-block'>{om}</select><input type='text' name='endereco' placeholder='Endereco completo entrega/montagem' required><input type='text' name='maps' placeholder='Link Google Maps (https://maps.google...)'><input type='text' name='contato' placeholder='Nome e Telefone de quem recebe' required><button type='submit' class='btn bb'>Liberar Entrega/Montagem</button></form>"
+            ac += f"<form method='POST' action='/atribuir_mt/{r['id']}' style='margin-top:6px;background:#eef6ff;padding:8px;border-radius:5px'><b>Liberar Entrega / Montagem:</b><br><select name='montador' style='width:auto;display:inline-block'>{om}</select><input type='text' name='endereco' placeholder='Endereco completo entrega/montagem' required><input type='text' name='maps' placeholder='Link Google Maps'><input type='text' name='contato' placeholder='Nome e Telefone de quem recebe' required><button type='submit' class='btn bb'>Liberar Entrega/Montagem</button></form>"
         if perfil == 'OPERADOR':
             ac += f"<a href='/etapa_op_ok/{r['id']}' class='btn bg'>Concluir Producao & Devolver Supervisor</a>"
             ac += f"<form method='POST' action='/pedir_material/{r['id']}' style='margin-top:6px;background:#fff8e1;padding:8px;border-radius:5px'><input type='text' name='itens' placeholder='Solicitar material/insumo ao Supervisor...' required><button type='submit' class='btn bo'>Pedir Material ao Supervisor</button></form>"
@@ -266,6 +269,53 @@ def index():
         hist_html = "<div class='hist-box'><b>Registro de Movimentacoes (Dia/Hora):</b><br>" + "<br>".join(hist) + "</div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Processos:</b> {r.get('processos_os') or 'Geral'} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p>{chk_html}<div>{links}</div>{ent_box}{prot_box}{ped_box}{lf}<div style='margin-top:6px'>{ac}</div>{hist_html}</div>"
     h += "</div>"
+    h += "<div id='sec_conc' style='display:none'><div class='card'><h3>Servicos Concluidos (Catalogados por Mes)</h3>"
+    por_mes = {}
+    for c in concluidas:
+        chave = c['data'][3:] if len(c.get('data','')) >= 10 else 'Outros'
+        por_mes.setdefault(chave, []).append(c)
+    for mes, lista in sorted(por_mes.items(), reverse=True):
+        h += f"<h4>Mes/Ano: {mes} ({len(lista)} OS)</h4>"
+        for c in lista:
+            adm = f" <a href='/reabrir_os/{c['id']}' class='btn bo'>Reabrir OS (Master)</a>" if perfil == 'MASTER' else ""
+            h += f"<div style='border:1px solid #ddd;padding:8px;border-radius:5px;margin-bottom:6px'><b>OS {c['numero_os']} - {c['cliente']}</b> ({c['tipo']}) - Finalizada <a href='/pasta/{c['id']}' class='btn bb'>Abrir Pasta Arquivos</a>{adm}</div>"
+    h += "</div></div>"
+    sem_atual = datetime.now().strftime("%Y-S%W")
+    pts_rows = supabase.table("pontuacoes").select("*").eq("semana_ref", sem_atual).execute().data
+    ranking = {}
+    for pt in pts_rows:
+        u_pt = pt['usuario']
+        ranking.setdefault(u_pt, {'perfil': pt['perfil'], 'total': 0, 'qtd': 0, 'prazo': 0})
+        ranking[u_pt]['total'] += pt['pontos']
+        ranking[u_pt]['qtd'] += 1
+        if pt['no_prazo']:
+            ranking[u_pt]['prazo'] += 1
+    h += f"<div id='sec_rank' style='display:none'><div class='card'><h3>Pontuacao & Media Semanal ({sem_atual}) - Bonificacao por Prazos</h3><table border='1' cellpadding='8' style='width:100%;border-collapse:collapse'><tr><th>Colaborador</th><th>Funcao</th><th>Demandas</th><th>No Prazo</th><th>Total Pts</th><th>Media Semanal</th></tr>"
+    for nome_u, st_u in sorted(ranking.items(), key=lambda x: x[1]['total'], reverse=True):
+        med = round(st_u['total'] / st_u['qtd'], 1) if st_u['qtd'] else 0
+        h += f"<tr><td><b>{nome_u}</b></td><td>{st_u['perfil']}</td><td>{st_u['qtd']}</td><td>{st_u['prazo']}/{st_u['qtd']}</td><td>{st_u['total']}</td><td><b>{med} pts</b></td></tr>"
+    h += "</table></div></div>"
+    h += """<div id='modalPrev' style='display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);z-index:999;padding:15px;box-sizing:border-box'><div style='background:#fff;border-radius:8px;height:100%;display:flex;flex-direction:column'><div style='padding:10px;background:#1c1e21;color:#fff;display:flex;justify-content:space-between;align-items:center'><b id='titPrev'>Preview</b><button onclick="document.getElementById('modalPrev').style.display='none'" class='btn br'>Fechar X</button></div><iframe id='frmPrev' style='flex:1;border:none;width:100%'></iframe></div></div><script>
+const CLIENT_ID='254253549630-igig8kp8f75g9fpebajvt6un7mqd0dpj'+'.apps.googleusercontent'+'.com';
+const G_SCOPE='https://www.googleapis'+'.com/auth/drive.file';
+const G_FILES='https://www.googleapis'+'.com/drive/v3/files';
+const G_UPLOAD='https://www.googleapis'+'.com/upload/drive/v3/files?uploadType=resumable';
+const MESES_N={'01':'01-Janeiro','02':'02-Fevereiro','03':'03-Marco','04':'04-Abril','05':'05-Maio','06':'06-Junho','07':'07-Julho','08':'08-Agosto','09':'09-Setembro','10':'10-Outubro','11':'11-Novembro','12':'12-Dezembro'};
+let gToken=sessionStorage.getItem('g_token')||'';
+function abrirPreview(u,t){document.getElementById('titPrev').innerText=t;document.getElementById('frmPrev').src=u;document.getElementById('modalPrev').style.display='block';}
+function marcarDl(oid, fn){fetch('/registrar_download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({oid:oid,fn:fn})});}
+function carregarScriptGoogle(){return new Promise((res,rej)=>{if(typeof google!=='undefined')return res();let s=document.createElement('script');s.src='https://accounts.google'+'.com/gsi/client';s.onload=res;s.onerror=()=>rej(new Error('Erro Google'));document.head.appendChild(s);});}
+async function pedirTokenGoogle(){if(gToken)return gToken;await carregarScriptGoogle();return new Promise((res,rej)=>{const client=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:G_SCOPE,callback:(resp)=>{if(resp.error)return rej(new Error(resp.error));gToken=resp.access_token;sessionStorage.setItem('g_token',gToken);res(gToken);}});client.requestAccessToken();});}
+async function pegarOuCriarPasta(nome, parentId, token){let q=encodeURIComponent(`name='${nome.replace(/'/g,"")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parentId?` and '${parentId}' in parents`:` and 'root' in parents`));let r=await fetch(G_FILES+'?q='+q,{headers:{Authorization:'Bearer '+token}});let d=await r.json();if(d.files&&d.files.length>0)return d.files[0].id;let meta={name:nome,mimeType:'application/vnd.google-apps.folder'};if(parentId)meta.parents=[parentId];let c=await fetch(G_FILES,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(meta)});let cd=await c.json();return cd.id;}
+async function subirBinarioDrive(file, caminhoPastas, nomeFinal, token){let parentId=await pegarOuCriarPasta('RPG_SISTEMA_ONLINE',null,token);for(let part of caminhoPastas.split('/')){if(part)parentId=await pegarOuCriarPasta(part,parentId,token);}let init=await fetch(G_UPLOAD,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Upload-Content-Type':file.type||'application/octet-stream','X-Upload-Content-Length':file.size},body:JSON.stringify({name:nomeFinal,parents:[parentId]})});let uploadUrl=init.headers.get('Location');let up=await fetch(uploadUrl,{method:'PUT',body:file});let fData=await up.json();await fetch(G_FILES+'/'+fData.id+'/permissions',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})});return 'https://drive.'+'google.'+'com/uc?export=download&id='+fData.id;}
+async function enviarOSDrive(e){e.preventDefault();let btn=document.getElementById('btn_salvar_os');btn.disabled=true;btn.innerText='Enviando ao Google Drive...';try{let token=await pedirTokenGoogle();let os_n=document.getElementById('f_os').value.trim(),cli=document.getElementById('f_cli').value.trim();let d_raw=document.getElementById('f_dat').value,p=d_raw.split('-'),dat=`${p[2]}/${p[1]}/${p[0]}`;let pasta=`${p[0]}/${MESES_N[p[1]]}/${p[2]}-${p[1]}-${p[0]}/OS_${os_n.replace(/[^a-zA-Z0-9]/g,'_')}_${cli.replace(/[^a-zA-Z0-9]/g,'_')}`;let procs=Array.from(document.querySelectorAll('input[name="proc"]:checked')).map(x=>x.value).join(', ');let url_os='',fo=document.getElementById('f_arq_os').files[0];if(fo)url_os=await subirBinarioDrive(fo,pasta,`OS_${os_n}_${fo.name}`,token);let lays=[],fls=document.getElementById('f_lays').files;for(let i=0;i<fls.length;i++){btn.innerText=`Layout ${i+1}/${fls.length}...`;lays.push(await subirBinarioDrive(fls[i],pasta,`Layout_${i+1}_${fls[i].name}`,token));}await fetch('/novo_servico',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero_os:os_n,cliente:cli,tipo:document.getElementById('f_tip').value.trim(),data:dat,hora:document.getElementById('f_hor').value,observacoes:document.getElementById('f_obs').value,processos_os:procs,caminho_pdf:url_os,caminhos_layouts:lays,pasta_os:pasta})});location.reload();}catch(err){gToken='';sessionStorage.removeItem('g_token');alert('Erro: '+err.message);btn.disabled=false;btn.innerText='AGENDAR SERVICO NO GOOGLE DRIVE';}}
+async function enviarProtocoloDrive(e, oid, pasta){e.preventDefault();let btn=document.getElementById('btn_prova_'+oid);btn.disabled=true;btn.innerText='Salvando fotos & protocolo...';try{let token=await pedirTokenGoogle();let fls=document.getElementById('f_prova_'+oid).files,urls=[];let base=(pasta||('OS_'+oid))+'/Fotos_Execucao';for(let i=0;i<fls.length;i++)urls.push(await subirBinarioDrive(fls[i],base,`Prova_${Date.now()}_${i}_${fls[i].name}`,token));await fetch('/concluir_montagem/'+oid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fotos:urls,recebedor:document.getElementById('rec_nome_'+oid).value,tel:document.getElementById('rec_tel_'+oid).value,email:document.getElementById('rec_email_'+oid).value,itens:document.getElementById('rec_itens_'+oid).value})});location.reload();}catch(err){gToken='';sessionStorage.removeItem('g_token');alert('Erro: '+err.message);btn.disabled=false;btn.innerText='Salvar Fotos no Drive & Gerar Protocolo';}}
+function abrirAba(n){['os','novo','users','conc','rank'].forEach(a=>{let s=document.getElementById('sec_'+a),b=document.getElementById('tab_'+a);if(s)s.style.display=(a===n)?'block':'none';if(b)b.className=(a===n)?'btn bb':'btn bz'})}
+let ctx=null;function ativarSom(){ctx=new(window.AudioContext||window.webkitAudioContext)();bipe();alert('Som ativado!')}
+function bipe(){if(!ctx)return;let o=ctx.createOscillator();o.frequency.setValueAtTime(880,ctx.currentTime);o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.4)}
+let ult=0;function chk(){fetch('/api/alertas').then(r=>r.json()).then(d=>{let b=document.getElementById('pa');if(!d.length){b.innerHTML='';return}let s='',u=false;d.forEach(a=>{if(a.atrasado)u=true;s+=`<div class='${a.atrasado?'al at':'al'}'><b>${a.atrasado?'ALERTA - '+a.min+'m':'Faltam '+a.hrs+'h'} - OS ${a.os} (${a.cliente})</b><br>${a.status}</div>`});b.innerHTML=s;if(Date.now()-ult>(u?1800000:7200000)){bipe();ult=Date.now()}})}setInterval(chk,15000);chk();
+</script></body></html>"""
+    return h
 @app.route('/add_user', methods=['POST'])
 def add_user():
     if session.get('perfil') == 'MASTER':
@@ -318,6 +368,7 @@ def gerar_requisicao(oid):
     supabase.table("agendamentos").update({"requisicoes_material": json.dumps(reqs), "pedidos_operador": json.dumps(peds)}).eq("id", oid).execute()
     reg_mov(oid, f"Requisicao de Material #{len(reqs)} gerada por {session['user']}")
     return redirect('/')
+
 @app.route('/atribuir_op/<int:oid>', methods=['POST'])
 def atribuir_op(oid):
     op = request.form['operador']
