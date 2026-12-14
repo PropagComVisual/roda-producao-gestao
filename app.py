@@ -25,6 +25,15 @@ def icon_png():
     buf.seek(0)
     return send_file(buf, mimetype='image/png')
 
+@app.route('/assinar_upload', methods=['POST'])
+def assinar_upload():
+    if 'user' not in session:
+        return jsonify({"erro": "Nao autorizado"}), 403
+    caminho = request.json['path']
+    res = supabase.storage.from_("arquivos-os").create_signed_upload_url(caminho)
+    pub = supabase.storage.from_("arquivos-os").get_public_url(caminho)
+    return jsonify({"signed_url": res['signed_url'], "public_url": pub})
+
 @app.route('/novo_servico', methods=['POST'])
 def novo_servico():
     if session.get('perfil') != 'MASTER':
@@ -161,12 +170,13 @@ def index():
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
     h += """</div><script>
-const SB_URL='https://' + 'vbjxgifiptfjizervyii' + '.supabase.co';
-const SB_KEY='sb_publishable_q2-XwGSdNhSh5wpg9V_Teg_N91q_7_f';
 async function subirSB(file, path){
-    let r=await fetch(`${SB_URL}/storage/v1/object/arquivos-os/${path}`,{method:'POST',headers:{'Authorization':`Bearer ${SB_KEY}`,'apikey':SB_KEY,'x-upsert':'true'},body:file});
-    if(!r.ok) throw new Error('Falha upload: '+await r.text());
-    return `${SB_URL}/storage/v1/object/public/arquivos-os/${path}`;
+    let s=await fetch('/assinar_upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
+    let d=await s.json();
+    if(!d.signed_url) throw new Error('Falha assinatura: '+JSON.stringify(d));
+    let r=await fetch(d.signed_url,{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
+    if(!r.ok) throw new Error('Falha upload: '+r.status);
+    return d.public_url;
 }
 async function enviarOSDireto(e){
     e.preventDefault();
