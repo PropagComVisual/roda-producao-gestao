@@ -110,7 +110,7 @@ def ver_pasta_web(oid):
         iq = f" <span style='background:#e2e3e5;color:#111;padding:6px 10px;border-radius:4px;font-size:12px;font-weight:bold'>Baixado por: {', '.join(ql)}</span>" if (perf in ('MASTER','SUPERVISOR') and ql) else ""
         itens += f"<li style='margin:10px 0'><a href='{ua}' target='_blank' class='btn bb'>{na}</a>{bdl}{iq}</li>"
     return f"<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{{font-family:Arial;background:#f0f2f5;padding:15px}}.card{{background:#fff;padding:15px;border-radius:8px}}.btn{{padding:8px 14px;border-radius:5px;color:#fff;text-decoration:none;font-weight:bold;display:inline-block;margin-right:6px}}.bb{{background:#007bff}}.bg{{background:#28a745}}.br{{background:#dc3545}}.bd{{background:#343a40}}</style></head><body><div class='card'><h3>Arquivos no Google Drive - OS {r['numero_os']} ({r['cliente']})</h3><ul style='list-style:none;padding-left:0'>{itens or '<li>Nenhum arquivo.</li>'}</ul><br><a href='/' class='btn bd'>Voltar</a></div><script>function marcarDl(oid, fn){{fetch('/registrar_download',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{oid:oid,fn:fn}})}}).then(()=>setTimeout(()=>location.reload(),800))}}</script></body></html>"
-HTML = """<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Roda Producao Gestao</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><script src="https://google.com" async defer></script><style>body{font-family:Arial;background:#f0f2f5;margin:0;padding:12px}.card{background:#fff;border-radius:8px;padding:15px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,.1)}.hdr{background:#1c1e21;color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.btn{padding:8px 12px;border:none;border-radius:5px;color:#fff;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:2px;font-size:13px}.bg{background:#28a745}.bb{background:#007bff}.br{background:#dc3545}.bo{background:#fd7e14}.bd{background:#343a40}.bz{background:#6c757d}input,select{padding:8px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box;margin-bottom:8px}.bdg{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#e9ecef;color:#222}.al{background:#fff3cd;border-left:6px solid #ffc107;padding:10px;margin-bottom:10px;border-radius:5px}.at{background:#f8d7da;border-left:6px solid #dc3545;color:#721c24}</style></head><body>"""
+HTML = """<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Roda Producao Gestao</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><style>body{font-family:Arial;background:#f0f2f5;margin:0;padding:12px}.card{background:#fff;border-radius:8px;padding:15px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,.1)}.hdr{background:#1c1e21;color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.btn{padding:8px 12px;border:none;border-radius:5px;color:#fff;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:2px;font-size:13px}.bg{background:#28a745}.bb{background:#007bff}.br{background:#dc3545}.bo{background:#fd7e14}.bd{background:#343a40}.bz{background:#6c757d}input,select{padding:8px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box;margin-bottom:8px}.bdg{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#e9ecef;color:#222}.al{background:#fff3cd;border-left:6px solid #ffc107;padding:10px;margin-bottom:10px;border-radius:5px}.at{background:#f8d7da;border-left:6px solid #dc3545;color:#721c24}</style></head><body>"""
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
@@ -161,16 +161,31 @@ def index():
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
     h += """</div><script>
-const CLIENT_ID='https://googleusercontent.com';
+const CLIENT_ID='254253549630-igig8kp8f75g9fpebajvt6un7mqd0dpj'+'.apps.googleusercontent.com';
+const G_SCOPE='https://www.googleapis.'+'com/auth/drive.file';
+const G_FILES='https://www.googleapis.'+'com/drive/v3/files';
+const G_UPLOAD='https://www.googleapis.'+'com/upload/drive/v3/files?uploadType=resumable';
 const MESES_N={'01':'01-Janeiro','02':'02-Fevereiro','03':'03-Marco','04':'04-Abril','05':'05-Maio','06':'06-Junho','07':'07-Julho','08':'08-Agosto','09':'09-Setembro','10':'10-Outubro','11':'11-Novembro','12':'12-Dezembro'};
 let gToken=sessionStorage.getItem('g_token')||'';
 
-function pedirTokenGoogle(){
+function carregarScriptGoogle(){
     return new Promise((res,rej)=>{
-        if(gToken) return res(gToken);
+        if(typeof google!=='undefined') return res();
+        let s=document.createElement('script');
+        s.src='https://accounts.google.'+'com/gsi/client';
+        s.onload=res;
+        s.onerror=()=>rej(new Error('Falha ao carregar biblioteca Google'));
+        document.head.appendChild(s);
+    });
+}
+
+async function pedirTokenGoogle(){
+    if(gToken) return gToken;
+    await carregarScriptGoogle();
+    return new Promise((res,rej)=>{
         const client=google.accounts.oauth2.initTokenClient({
             client_id:CLIENT_ID,
-            scope:'https://googleapis.com',
+            scope:G_SCOPE,
             callback:(resp)=>{
                 if(resp.error) return rej(new Error(resp.error));
                 gToken=resp.access_token;
@@ -183,13 +198,13 @@ function pedirTokenGoogle(){
 }
 
 async function pegarOuCriarPasta(nome, parentId, token){
-    let q=`name='${nome.replace(/'/g,"")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parentId?` and '${parentId}' in parents`:` and 'root' in parents`);
-    let r=await fetch('https://googleapis.com,{headers:{Authorization:'Bearer '+token}});
+    let q=encodeURIComponent(`name='${nome.replace(/'/g,"")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parentId?` and '${parentId}' in parents`:` and 'root' in parents`));
+    let r=await fetch(G_FILES+'?q='+q,{headers:{Authorization:'Bearer '+token}});
     let d=await r.json();
     if(d.files && d.files.length>0) return d.files[0].id;
     let meta={name:nome,mimeType:'application/vnd.google-apps.folder'};
     if(parentId) meta.parents=[parentId];
-    let c=await fetch('https://googleapis.com',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(meta)});
+    let c=await fetch(G_FILES,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(meta)});
     let cd=await c.json();
     return cd.id;
 }
@@ -199,7 +214,7 @@ async function subirBinarioDrive(file, caminhoPastas, nomeFinal, token){
     for(let part of caminhoPastas.split('/')){
         if(part) parentId=await pegarOuCriarPasta(part, parentId, token);
     }
-    let init=await fetch('https://googleapis.com',{
+    let init=await fetch(G_UPLOAD,{
         method:'POST',
         headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Upload-Content-Type':file.type||'application/octet-stream','X-Upload-Content-Length':file.size},
         body:JSON.stringify({name:nomeFinal,parents:[parentId]})
@@ -207,7 +222,7 @@ async function subirBinarioDrive(file, caminhoPastas, nomeFinal, token){
     let uploadUrl=init.headers.get('Location');
     let up=await fetch(uploadUrl,{method:'PUT',body:file});
     let fData=await up.json();
-    await fetch(`https://googleapis.com{fData.id}/permissions`,{
+    await fetch(G_FILES+'/'+fData.id+'/permissions',{
         method:'POST',
         headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
         body:JSON.stringify({role:'reader',type:'anyone'})
