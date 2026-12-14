@@ -1,0 +1,6 @@
+flask
+gunicorn
+supabase
+pymupdf
+pillow
+requests
