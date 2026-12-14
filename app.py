@@ -25,15 +25,6 @@ def icon_png():
     buf.seek(0)
     return send_file(buf, mimetype='image/png')
 
-@app.route('/assinar_upload', methods=['POST'])
-def assinar_upload():
-    if 'user' not in session:
-        return jsonify({"erro": "Nao autorizado"}), 403
-    caminho = request.json['path']
-    res = supabase.storage.from_("arquivos-os").create_signed_upload_url(caminho)
-    pub = supabase.storage.from_("arquivos-os").get_public_url(caminho)
-    return jsonify({"signed_url": res['signed_url'], "public_url": pub})
-
 @app.route('/novo_servico', methods=['POST'])
 def novo_servico():
     if session.get('perfil') != 'MASTER':
@@ -52,7 +43,6 @@ def novo_servico():
         "status_etapa": "AGUARDANDO DISTRIBUICAO"
     }).execute()
     return jsonify({"ok": True})
-
 @app.route('/api/alertas')
 def api_alertas():
     if 'user' not in session:
@@ -109,18 +99,17 @@ def ver_pasta_web(oid):
     if r.get('caminho_pdf'):
         arqs.append((f"OS_{r['numero_os']}.pdf", r['caminho_pdf']))
     for i, u in enumerate(lays, 1):
-        arqs.append((f"Layout_{i}_{u.split('/')[-1].split('?')[0]}", u))
+        arqs.append((f"Layout_{i}", u))
     for i, u in enumerate(fotos, 1):
-        arqs.append((f"Prova_{i}_{u.split('/')[-1].split('?')[0]}", u))
+        arqs.append((f"Prova_{i}", u))
     perf = session.get('perfil')
     itens = ""
     for na, ua in arqs:
         ql = logs.get(na, [])
-        bdl = f" <a href='{ua}?download={quote(na)}' onclick=\"marcarDl({oid}, '{na}')\" class='btn {'br' if ql else 'bg'}'>{'Baixado (Baixar novamente)' if ql else 'Baixar'}</a>" if perf in ('MASTER','SUPERVISOR','OPERADOR') else ""
+        bdl = f" <a href='{ua}' target='_blank' onclick=\"marcarDl({oid}, '{na}')\" class='btn {'br' if ql else 'bg'}'>{'Baixado (Baixar novamente)' if ql else 'Baixar Original'}</a>" if perf in ('MASTER','SUPERVISOR','OPERADOR') else ""
         iq = f" <span style='background:#e2e3e5;color:#111;padding:6px 10px;border-radius:4px;font-size:12px;font-weight:bold'>Baixado por: {', '.join(ql)}</span>" if (perf in ('MASTER','SUPERVISOR') and ql) else ""
         itens += f"<li style='margin:10px 0'><a href='{ua}' target='_blank' class='btn bb'>{na}</a>{bdl}{iq}</li>"
-    return f"<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{{font-family:Arial;background:#f0f2f5;padding:15px}}.card{{background:#fff;padding:15px;border-radius:8px}}.btn{{padding:8px 14px;border-radius:5px;color:#fff;text-decoration:none;font-weight:bold;display:inline-block;margin-right:6px}}.bb{{background:#007bff}}.bg{{background:#28a745}}.br{{background:#dc3545}}.bd{{background:#343a40}}</style></head><body><div class='card'><h3>Arquivos - OS {r['numero_os']} ({r['cliente']})</h3><ul style='list-style:none;padding-left:0'>{itens or '<li>Nenhum arquivo.</li>'}</ul><br><a href='/' class='btn bd'>Voltar</a></div><script>function marcarDl(oid, fn){{fetch('/registrar_download',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{oid:oid,fn:fn}})}}).then(()=>setTimeout(()=>location.reload(),800))}}</script></body></html>"
-
+    return f"<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{{font-family:Arial;background:#f0f2f5;padding:15px}}.card{{background:#fff;padding:15px;border-radius:8px}}.btn{{padding:8px 14px;border-radius:5px;color:#fff;text-decoration:none;font-weight:bold;display:inline-block;margin-right:6px}}.bb{{background:#007bff}}.bg{{background:#28a745}}.br{{background:#dc3545}}.bd{{background:#343a40}}</style></head><body><div class='card'><h3>Arquivos no Google Drive - OS {r['numero_os']} ({r['cliente']})</h3><ul style='list-style:none;padding-left:0'>{itens or '<li>Nenhum arquivo.</li>'}</ul><br><a href='/' class='btn bd'>Voltar</a></div><script>function marcarDl(oid, fn){{fetch('/registrar_download',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{oid:oid,fn:fn}})}}).then(()=>setTimeout(()=>location.reload(),800))}}</script></body></html>"
 HTML = """<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Roda Producao Gestao</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><style>body{font-family:Arial;background:#f0f2f5;margin:0;padding:12px}.card{background:#fff;border-radius:8px;padding:15px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,.1)}.hdr{background:#1c1e21;color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.btn{padding:8px 12px;border:none;border-radius:5px;color:#fff;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:2px;font-size:13px}.bg{background:#28a745}.bb{background:#007bff}.br{background:#dc3545}.bo{background:#fd7e14}.bd{background:#343a40}.bz{background:#6c757d}input,select{padding:8px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box;margin-bottom:8px}.bdg{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#e9ecef;color:#222}.al{background:#fff3cd;border-left:6px solid #ffc107;padding:10px;margin-bottom:10px;border-radius:5px}.at{background:#f8d7da;border-left:6px solid #dc3545;color:#721c24}</style></head><body>"""
 
 @app.route('/', methods=['GET', 'POST'])
@@ -145,7 +134,7 @@ def index():
     if perfil == 'MASTER':
         h += "<div style='display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap'><button id='tab_os' onclick=\"abrirAba('os')\" class='btn bb' style='font-size:14px;padding:10px 16px'>Acompanhamento de OS</button><button id='tab_novo' onclick=\"abrirAba('novo')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Novo Servico (OS)</button><button id='tab_users' onclick=\"abrirAba('users')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Cadastrar Usuarios</button></div>"
         lu = "".join([f"<li>{u['nome']} (<b>{u['perfil']}</b> - Senha: {u['senha']}) <a href='/del_user/{u['id']}' style='color:red'>[X]</a></li>" for u in todos_u if u['perfil'] != 'MASTER'])
-        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDireto(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts (Varios):</b></label><input type='file' id='f_lays' accept='.pdf,.jpg,.jpeg,image/*' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO</button></form></div>"""
+        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDrive(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts Originais (Sem limite de tamanho):</b></label><input type='file' id='f_lays' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO NO GOOGLE DRIVE</button></form></div>"""
         h += f"<div id='sec_users' class='card' style='display:none;border-top:4px solid #007bff'><h3>Cadastrar Novo Usuario</h3><form method='POST' action='/add_user'><input type='text' name='nome' placeholder='Nome' required><input type='text' name='senha' placeholder='Senha' required><select name='perfil'><option value='OPERADOR'>Operador de Producao</option><option value='MONTADOR'>Supervisor de Montagem</option><option value='SUPERVISOR'>Supervisor de Producao</option><option value='SUPERIOR'>Diretoria / Superior (Provas)</option></select><button type='submit' class='btn bb'>+ CADASTRAR</button></form><ul>{lu}</ul></div>"
     h += "<div id='sec_os'>"
     for r in os_list:
@@ -167,46 +156,54 @@ def index():
         if perfil in ('OPERADOR','MASTER','SUPERVISOR'):
             ac += f"<a href='/etapa_op_ok/{r['id']}' class='btn bg'>Producao Concluida</a>"
         if perfil in ('MONTADOR','MASTER'):
-            ac += f"<form onsubmit='enviarFotosDireto(event, {r['id']}, \"{r.get('pasta_os') or ''}\")' style='margin-top:8px;background:#f8f9fa;padding:8px;border-radius:5px'><label><b>Fotos Prova Execucao:</b></label><input type='file' id='f_prova_{r['id']}' accept='image/*' capture='environment' multiple required><button type='submit' id='btn_prova_{r['id']}' class='btn bg' style='width:100%'>Enviar Fotos e Concluir</button></form>"
+            ac += f"<form onsubmit='enviarFotosDrive(event, {r['id']}, \"{r.get('pasta_os') or ''}\")' style='margin-top:8px;background:#f8f9fa;padding:8px;border-radius:5px'><label><b>Fotos Prova Execucao:</b></label><input type='file' id='f_prova_{r['id']}' accept='image/*' capture='environment' multiple required><button type='submit' id='btn_prova_{r['id']}' class='btn bg' style='width:100%'>Enviar Fotos e Concluir</button></form>"
         if perfil == 'MASTER':
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
-
     h += """</div><script>
-async function subirSB(file, path){
-    let s=await fetch('/assinar_upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
-    let d=await s.json();
-    if(!d.signed_url) throw new Error('Falha assinatura: '+JSON.stringify(d));
-    let r=await fetch(d.signed_url,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:file});
-    if(!r.ok) throw new Error('Falha upload ('+file.name+'): '+await r.text());
-    return d.public_url;
+const DRIVE_WEBAPP='https://script.google.com/macros/s/AKfycbzABgi2vi-RDVSVpohmG1lHheAVwbkMMFgB3ENlYfShlBGi_famNnnfoe2Znzp1E1NF/exec';
+const MESES_N={'01':'01-Janeiro','02':'02-Fevereiro','03':'03-Marco','04':'04-Abril','05':'05-Maio','06':'06-Junho','07':'07-Julho','08':'08-Agosto','09':'09-Setembro','10':'10-Outubro','11':'11-Novembro','12':'12-Dezembro'};
+function lerBase64(file){
+    return new Promise((res,rej)=>{
+        let r=new FileReader();
+        r.onload=()=>res(r.result.split(',')[1]);
+        r.onerror=rej;
+        r.readAsDataURL(file);
+    });
 }
-async function enviarOSDireto(e){
+async function subirDrive(file, pasta, nomeFinal){
+    let b64=await lerBase64(file);
+    let r=await fetch(DRIVE_WEBAPP,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pasta:pasta,nome:nomeFinal,mime:file.type||'application/octet-stream',base64:b64})});
+    let d=await r.json();
+    if(!d.url) throw new Error('Falha Google Drive');
+    return d.url;
+}
+async function enviarOSDrive(e){
     e.preventDefault();
-    let btn=document.getElementById('btn_salvar_os'); btn.disabled=true; btn.innerText='Enviando arquivos...';
+    let btn=document.getElementById('btn_salvar_os'); btn.disabled=true; btn.innerText='Enviando OS para o Google Drive...';
     try{
         let os_n=document.getElementById('f_os').value.trim(), cli=document.getElementById('f_cli').value.trim();
         let d_raw=document.getElementById('f_dat').value, p=d_raw.split('-'), dat=`${p[2]}/${p[1]}/${p[0]}`;
-        let pasta=`${p[0]}/${p[1]}/${d_raw}/OS_${os_n.replace(/[^a-zA-Z0-9]/g,'_')}`;
+        let pasta=`${p[0]}/${MESES_N[p[1]]}/${p[2]}-${p[1]}-${p[0]}/OS_${os_n.replace(/[^a-zA-Z0-9]/g,'_')}_${cli.replace(/[^a-zA-Z0-9]/g,'_')}`;
         let url_os='', fo=document.getElementById('f_arq_os').files[0];
-        if(fo) url_os=await subirSB(fo, `${pasta}/OS_${Date.now()}_${fo.name.replace(/[^a-zA-Z0-9.]/g,'_')}`);
+        if(fo) url_os=await subirDrive(fo, pasta, `OS_${os_n}_${fo.name}`);
         let lays=[], fls=document.getElementById('f_lays').files;
         for(let i=0;i<fls.length;i++){
-            btn.innerText=`Enviando Layout ${i+1} de ${fls.length}...`;
-            lays.push(await subirSB(fls[i], `${pasta}/Layout_${i+1}_${Date.now()}_${fls[i].name.replace(/[^a-zA-Z0-9.]/g,'_')}`));
+            btn.innerText=`Enviando Layout ${i+1} de ${fls.length} (Resolucao Original)...`;
+            lays.push(await subirDrive(fls[i], pasta, `Layout_${i+1}_${fls[i].name}`));
         }
-        btn.innerText='Salvando no banco...';
+        btn.innerText='Registrando OS...';
         await fetch('/novo_servico',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero_os:os_n,cliente:cli,tipo:document.getElementById('f_tip').value.trim(),data:dat,hora:document.getElementById('f_hor').value,observacoes:document.getElementById('f_obs').value,caminho_pdf:url_os,caminhos_layouts:lays,pasta_os:pasta})});
         location.reload();
-    }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='AGENDAR SERVICO';}
+    }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='AGENDAR SERVICO NO GOOGLE DRIVE';}
 }
-async function enviarFotosDireto(e, oid, pasta){
+async function enviarFotosDrive(e, oid, pasta){
     e.preventDefault();
-    let btn=document.getElementById('btn_prova_'+oid); btn.disabled=true; btn.innerText='Enviando fotos...';
+    let btn=document.getElementById('btn_prova_'+oid); btn.disabled=true; btn.innerText='Enviando fotos para o Drive...';
     try{
         let fls=document.getElementById('f_prova_'+oid).files, urls=[];
-        let base=pasta || ('OS_'+oid);
-        for(let i=0;i<fls.length;i++) urls.push(await subirSB(fls[i], `${base}/Fotos_Execucao/Prova_${Date.now()}_${i}.jpg`));
+        let base=(pasta || ('OS_'+oid)) + '/Fotos_Execucao';
+        for(let i=0;i<fls.length;i++) urls.push(await subirDrive(fls[i], base, `Prova_${Date.now()}_${i}_${fls[i].name}`));
         await fetch('/concluir_montagem/'+oid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fotos:urls})});
         location.reload();
     }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='Enviar Fotos e Concluir';}
@@ -272,4 +269,3 @@ def logout():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get("PORT", 5000)))
-
