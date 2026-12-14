@@ -21,18 +21,25 @@ def processar_os_retrato(fs):
     dados = fs.read()
     if fs.filename.lower().endswith(".pdf"):
         try:
-            doc = fitz.open(stream=dados, filetype="pdf"); novo = fitz.open()
+            doc = fitz.open(stream=dados, filetype="pdf")
+            novo = fitz.open()
             for p in doc:
-                pix = p.get_pixmap(dpi=200)
+                pix = p.get_pixmap(dpi=130)
                 img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples).rotate(-90, expand=True)
-                buf = io.BytesIO(); img.save(buf, format="JPEG", quality=95)
-                n = novo.new_page(width=595, height=842); n.insert_image(n.rect, stream=buf.getvalue())
-            out = io.BytesIO(); novo.save(out)
+                buf = io.BytesIO()
+                img.save(buf, format="JPEG", quality=85)
+                n = novo.new_page(width=595, height=842)
+                n.insert_image(n.rect, stream=buf.getvalue())
+                pix = None
+            out = io.BytesIO()
+            novo.save(out)
+            novo.close()
+            doc.close()
             return out.getvalue(), "application/pdf"
-        except Exception: pass
+        except Exception:
+            pass
     return dados, fs.mimetype or "application/octet-stream"
-@app.route('/manifest.json')
-def manifest(): return send_file('manifest.json', mimetype='application/manifest+json')
+
 
 @app.route('/icon.png')
 def icon_png():
