@@ -136,6 +136,7 @@ def index():
         h += f"<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>➕ Agendar Novo Serviço (OS)</h3><form method='POST' action='/novo_servico' enctype='multipart/form-data'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>Nº da OS:</b></label><input type='text' name='numero_os' required></div><div><label><b>Cliente:</b></label><input type='text' name='cliente' required></div><div><label><b>Serviço:</b></label><input type='text' name='tipo' required></div><div><label><b>Data Entrega:</b></label><input type='date' name='data' required></div><div><label><b>Hora Entrega:</b></label><input type='time' name='hora' required></div><div><label><b>Observações:</b></label><input type='text' name='observacoes'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' name='arquivo_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts (Vários):</b></label><input type='file' name='layouts' accept='.pdf,.jpg,.jpeg,image/*' multiple><button type='submit' class='btn bg' style='width:100%;padding:10px'>✅ AGENDAR SERVIÇO</button></form></div>"
         h += f"<div id='sec_users' class='card' style='display:none;border-top:4px solid #007bff'><h3>👥 Cadastrar Novo Usuário</h3><form method='POST' action='/add_user'><input type='text' name='nome' placeholder='Nome' required><input type='text' name='senha' placeholder='Senha' required><select name='perfil'><option value='OPERADOR'>Operador de Produção</option><option value='MONTADOR'>Supervisor de Montagem</option><option value='SUPERVISOR'>Supervisor de Produção</option><option value='SUPERIOR'>Diretoria / Superior (Provas)</option></select><button type='submit' class='btn bb'>+ CADASTRAR</button></form><ul>{lu}</ul></div>"
     h += "<div id='sec_os'>"
+    for r in os_list:
 @'
     for r in os_list:
         if perfil == 'MONTADOR' and r.get('montador_resp') != user: continue
@@ -207,12 +208,3 @@ def logout(): session.clear(); return redirect('/')
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get("PORT", 5000)))
-
-{"name":"Roda Produção Gestão","short_name":"RPG Gestão","start_url":"/","display":"standalone","background_color":"#1C2536","theme_color":"#28A745","icons":[{"src":"/icon.png","sizes":"256x256","type":"image/png"}]}
-
-flask
-gunicorn
-supabase
-pymupdf
-pillow
-requests
