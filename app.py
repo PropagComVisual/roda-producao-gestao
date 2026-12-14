@@ -52,6 +52,7 @@ def novo_servico():
         "status_etapa": "AGUARDANDO DISTRIBUICAO"
     }).execute()
     return jsonify({"ok": True})
+
 @app.route('/api/alertas')
 def api_alertas():
     if 'user' not in session:
@@ -119,6 +120,7 @@ def ver_pasta_web(oid):
         iq = f" <span style='background:#e2e3e5;color:#111;padding:6px 10px;border-radius:4px;font-size:12px;font-weight:bold'>Baixado por: {', '.join(ql)}</span>" if (perf in ('MASTER','SUPERVISOR') and ql) else ""
         itens += f"<li style='margin:10px 0'><a href='{ua}' target='_blank' class='btn bb'>{na}</a>{bdl}{iq}</li>"
     return f"<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{{font-family:Arial;background:#f0f2f5;padding:15px}}.card{{background:#fff;padding:15px;border-radius:8px}}.btn{{padding:8px 14px;border-radius:5px;color:#fff;text-decoration:none;font-weight:bold;display:inline-block;margin-right:6px}}.bb{{background:#007bff}}.bg{{background:#28a745}}.br{{background:#dc3545}}.bd{{background:#343a40}}</style></head><body><div class='card'><h3>Arquivos - OS {r['numero_os']} ({r['cliente']})</h3><ul style='list-style:none;padding-left:0'>{itens or '<li>Nenhum arquivo.</li>'}</ul><br><a href='/' class='btn bd'>Voltar</a></div><script>function marcarDl(oid, fn){{fetch('/registrar_download',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{oid:oid,fn:fn}})}}).then(()=>setTimeout(()=>location.reload(),800))}}</script></body></html>"
+
 HTML = """<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Roda Producao Gestao</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><style>body{font-family:Arial;background:#f0f2f5;margin:0;padding:12px}.card{background:#fff;border-radius:8px;padding:15px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,.1)}.hdr{background:#1c1e21;color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.btn{padding:8px 12px;border:none;border-radius:5px;color:#fff;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:2px;font-size:13px}.bg{background:#28a745}.bb{background:#007bff}.br{background:#dc3545}.bo{background:#fd7e14}.bd{background:#343a40}.bz{background:#6c757d}input,select{padding:8px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box;margin-bottom:8px}.bdg{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#e9ecef;color:#222}.al{background:#fff3cd;border-left:6px solid #ffc107;padding:10px;margin-bottom:10px;border-radius:5px}.at{background:#f8d7da;border-left:6px solid #dc3545;color:#721c24}</style></head><body>"""
 
 @app.route('/', methods=['GET', 'POST'])
@@ -169,13 +171,14 @@ def index():
         if perfil == 'MASTER':
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
+
     h += """</div><script>
 async function subirSB(file, path){
     let s=await fetch('/assinar_upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:path})});
     let d=await s.json();
     if(!d.signed_url) throw new Error('Falha assinatura: '+JSON.stringify(d));
-    let r=await fetch(d.signed_url,{method:'PUT',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
-    if(!r.ok) throw new Error('Falha upload: '+r.status);
+    let r=await fetch(d.signed_url,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body:file});
+    if(!r.ok) throw new Error('Falha upload ('+file.name+'): '+await r.text());
     return d.public_url;
 }
 async function enviarOSDireto(e){
@@ -269,3 +272,4 @@ def logout():
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=int(os.environ.get("PORT", 5000)))
+
