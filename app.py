@@ -110,7 +110,7 @@ def ver_pasta_web(oid):
         iq = f" <span style='background:#e2e3e5;color:#111;padding:6px 10px;border-radius:4px;font-size:12px;font-weight:bold'>Baixado por: {', '.join(ql)}</span>" if (perf in ('MASTER','SUPERVISOR') and ql) else ""
         itens += f"<li style='margin:10px 0'><a href='{ua}' target='_blank' class='btn bb'>{na}</a>{bdl}{iq}</li>"
     return f"<!DOCTYPE html><html><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1'><style>body{{font-family:Arial;background:#f0f2f5;padding:15px}}.card{{background:#fff;padding:15px;border-radius:8px}}.btn{{padding:8px 14px;border-radius:5px;color:#fff;text-decoration:none;font-weight:bold;display:inline-block;margin-right:6px}}.bb{{background:#007bff}}.bg{{background:#28a745}}.br{{background:#dc3545}}.bd{{background:#343a40}}</style></head><body><div class='card'><h3>Arquivos no Google Drive - OS {r['numero_os']} ({r['cliente']})</h3><ul style='list-style:none;padding-left:0'>{itens or '<li>Nenhum arquivo.</li>'}</ul><br><a href='/' class='btn bd'>Voltar</a></div><script>function marcarDl(oid, fn){{fetch('/registrar_download',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{oid:oid,fn:fn}})}}).then(()=>setTimeout(()=>location.reload(),800))}}</script></body></html>"
-HTML = """<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Roda Producao Gestao</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><style>body{font-family:Arial;background:#f0f2f5;margin:0;padding:12px}.card{background:#fff;border-radius:8px;padding:15px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,.1)}.hdr{background:#1c1e21;color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.btn{padding:8px 12px;border:none;border-radius:5px;color:#fff;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:2px;font-size:13px}.bg{background:#28a745}.bb{background:#007bff}.br{background:#dc3545}.bo{background:#fd7e14}.bd{background:#343a40}.bz{background:#6c757d}input,select{padding:8px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box;margin-bottom:8px}.bdg{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#e9ecef;color:#222}.al{background:#fff3cd;border-left:6px solid #ffc107;padding:10px;margin-bottom:10px;border-radius:5px}.at{background:#f8d7da;border-left:6px solid #dc3545;color:#721c24}</style></head><body>"""
+HTML = """<!DOCTYPE html><html lang="pt-br"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Roda Producao Gestao</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><script src="https://google.com" async defer></script><style>body{font-family:Arial;background:#f0f2f5;margin:0;padding:12px}.card{background:#fff;border-radius:8px;padding:15px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,.1)}.hdr{background:#1c1e21;color:#fff;padding:12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}.btn{padding:8px 12px;border:none;border-radius:5px;color:#fff;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block;margin:2px;font-size:13px}.bg{background:#28a745}.bb{background:#007bff}.br{background:#dc3545}.bo{background:#fd7e14}.bd{background:#343a40}.bz{background:#6c757d}input,select{padding:8px;border:1px solid #ccc;border-radius:4px;width:100%;box-sizing:border-box;margin-bottom:8px}.bdg{padding:4px 8px;border-radius:4px;font-size:12px;font-weight:bold;background:#e9ecef;color:#222}.al{background:#fff3cd;border-left:6px solid #ffc107;padding:10px;margin-bottom:10px;border-radius:5px}.at{background:#f8d7da;border-left:6px solid #dc3545;color:#721c24}</style></head><body>"""
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
@@ -134,7 +134,7 @@ def index():
     if perfil == 'MASTER':
         h += "<div style='display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap'><button id='tab_os' onclick=\"abrirAba('os')\" class='btn bb' style='font-size:14px;padding:10px 16px'>Acompanhamento de OS</button><button id='tab_novo' onclick=\"abrirAba('novo')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Novo Servico (OS)</button><button id='tab_users' onclick=\"abrirAba('users')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Cadastrar Usuarios</button></div>"
         lu = "".join([f"<li>{u['nome']} (<b>{u['perfil']}</b> - Senha: {u['senha']}) <a href='/del_user/{u['id']}' style='color:red'>[X]</a></li>" for u in todos_u if u['perfil'] != 'MASTER'])
-        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDrive(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts Originais (Sem limite de tamanho):</b></label><input type='file' id='f_lays' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO NO GOOGLE DRIVE</button></form></div>"""
+        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDrive(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts Originais (Upload Direto Ultrarrapido):</b></label><input type='file' id='f_lays' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO NO GOOGLE DRIVE</button></form></div>"""
         h += f"<div id='sec_users' class='card' style='display:none;border-top:4px solid #007bff'><h3>Cadastrar Novo Usuario</h3><form method='POST' action='/add_user'><input type='text' name='nome' placeholder='Nome' required><input type='text' name='senha' placeholder='Senha' required><select name='perfil'><option value='OPERADOR'>Operador de Producao</option><option value='MONTADOR'>Supervisor de Montagem</option><option value='SUPERVISOR'>Supervisor de Producao</option><option value='SUPERIOR'>Diretoria / Superior (Provas)</option></select><button type='submit' class='btn bb'>+ CADASTRAR</button></form><ul>{lu}</ul></div>"
     h += "<div id='sec_os'>"
     for r in os_list:
@@ -161,53 +161,94 @@ def index():
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
     h += """</div><script>
-const DRIVE_WEBAPP='https://script.google.com/macros/s/AKfycbzABgi2vi-RDVSVpohmG1lHheAVwbkMMFgB3ENlYfShlBGi_famNnnfoe2Znzp1E1NF/exec';
+const CLIENT_ID='https://googleusercontent.com';
 const MESES_N={'01':'01-Janeiro','02':'02-Fevereiro','03':'03-Marco','04':'04-Abril','05':'05-Maio','06':'06-Junho','07':'07-Julho','08':'08-Agosto','09':'09-Setembro','10':'10-Outubro','11':'11-Novembro','12':'12-Dezembro'};
-function lerBase64(file){
+let gToken=sessionStorage.getItem('g_token')||'';
+
+function pedirTokenGoogle(){
     return new Promise((res,rej)=>{
-        let r=new FileReader();
-        r.onload=()=>res(r.result.split(',')[1]);
-        r.onerror=rej;
-        r.readAsDataURL(file);
+        if(gToken) return res(gToken);
+        const client=google.accounts.oauth2.initTokenClient({
+            client_id:CLIENT_ID,
+            scope:'https://googleapis.com',
+            callback:(resp)=>{
+                if(resp.error) return rej(new Error(resp.error));
+                gToken=resp.access_token;
+                sessionStorage.setItem('g_token',gToken);
+                res(gToken);
+            }
+        });
+        client.requestAccessToken();
     });
 }
-async function subirDrive(file, pasta, nomeFinal){
-    let b64=await lerBase64(file);
-    let r=await fetch(DRIVE_WEBAPP,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({pasta:pasta,nome:nomeFinal,mime:file.type||'application/octet-stream',base64:b64})});
+
+async function pegarOuCriarPasta(nome, parentId, token){
+    let q=`name='${nome.replace(/'/g,"")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`+(parentId?` and '${parentId}' in parents`:` and 'root' in parents`);
+    let r=await fetch('https://googleapis.com,{headers:{Authorization:'Bearer '+token}});
     let d=await r.json();
-    if(!d.url) throw new Error('Falha Google Drive');
-    return d.url;
+    if(d.files && d.files.length>0) return d.files[0].id;
+    let meta={name:nome,mimeType:'application/vnd.google-apps.folder'};
+    if(parentId) meta.parents=[parentId];
+    let c=await fetch('https://googleapis.com',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(meta)});
+    let cd=await c.json();
+    return cd.id;
 }
+
+async function subirBinarioDrive(file, caminhoPastas, nomeFinal, token){
+    let parentId=await pegarOuCriarPasta('RPG_SISTEMA_ONLINE', null, token);
+    for(let part of caminhoPastas.split('/')){
+        if(part) parentId=await pegarOuCriarPasta(part, parentId, token);
+    }
+    let init=await fetch('https://googleapis.com',{
+        method:'POST',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Upload-Content-Type':file.type||'application/octet-stream','X-Upload-Content-Length':file.size},
+        body:JSON.stringify({name:nomeFinal,parents:[parentId]})
+    });
+    let uploadUrl=init.headers.get('Location');
+    let up=await fetch(uploadUrl,{method:'PUT',body:file});
+    let fData=await up.json();
+    await fetch(`https://googleapis.com{fData.id}/permissions`,{
+        method:'POST',
+        headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({role:'reader',type:'anyone'})
+    });
+    return 'https://drive.'+'https://google.com;
+}
+
 async function enviarOSDrive(e){
     e.preventDefault();
-    let btn=document.getElementById('btn_salvar_os'); btn.disabled=true; btn.innerText='Enviando OS para o Google Drive...';
+    let btn=document.getElementById('btn_salvar_os'); btn.disabled=true; btn.innerText='Conectando ao Google Drive...';
     try{
+        let token=await pedirTokenGoogle();
         let os_n=document.getElementById('f_os').value.trim(), cli=document.getElementById('f_cli').value.trim();
         let d_raw=document.getElementById('f_dat').value, p=d_raw.split('-'), dat=`${p[2]}/${p[1]}/${p[0]}`;
         let pasta=`${p[0]}/${MESES_N[p[1]]}/${p[2]}-${p[1]}-${p[0]}/OS_${os_n.replace(/[^a-zA-Z0-9]/g,'_')}_${cli.replace(/[^a-zA-Z0-9]/g,'_')}`;
         let url_os='', fo=document.getElementById('f_arq_os').files[0];
-        if(fo) url_os=await subirDrive(fo, pasta, `OS_${os_n}_${fo.name}`);
+        if(fo){ btn.innerText='Enviando OS...'; url_os=await subirBinarioDrive(fo, pasta, `OS_${os_n}_${fo.name}`, token); }
         let lays=[], fls=document.getElementById('f_lays').files;
         for(let i=0;i<fls.length;i++){
-            btn.innerText=`Enviando Layout ${i+1} de ${fls.length} (Resolucao Original)...`;
-            lays.push(await subirDrive(fls[i], pasta, `Layout_${i+1}_${fls[i].name}`));
+            btn.innerText=`Enviando Layout ${i+1} de ${fls.length} (Alta Velocidade)...`;
+            lays.push(await subirBinarioDrive(fls[i], pasta, `Layout_${i+1}_${fls[i].name}`, token));
         }
-        btn.innerText='Registrando OS...';
+        btn.innerText='Salvando no sistema...';
         await fetch('/novo_servico',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero_os:os_n,cliente:cli,tipo:document.getElementById('f_tip').value.trim(),data:dat,hora:document.getElementById('f_hor').value,observacoes:document.getElementById('f_obs').value,caminho_pdf:url_os,caminhos_layouts:lays,pasta_os:pasta})});
         location.reload();
-    }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='AGENDAR SERVICO NO GOOGLE DRIVE';}
+    }catch(err){gToken=''; sessionStorage.removeItem('g_token'); alert('Erro: '+err.message); btn.disabled=false; btn.innerText='AGENDAR SERVICO NO GOOGLE DRIVE';}
 }
+
 async function enviarFotosDrive(e, oid, pasta){
     e.preventDefault();
-    let btn=document.getElementById('btn_prova_'+oid); btn.disabled=true; btn.innerText='Enviando fotos para o Drive...';
+    let btn=document.getElementById('btn_prova_'+oid); btn.disabled=true; btn.innerText='Enviando fotos...';
     try{
+        let token=await pedirTokenGoogle();
         let fls=document.getElementById('f_prova_'+oid).files, urls=[];
         let base=(pasta || ('OS_'+oid)) + '/Fotos_Execucao';
-        for(let i=0;i<fls.length;i++) urls.push(await subirDrive(fls[i], base, `Prova_${Date.now()}_${i}_${fls[i].name}`));
+        for(let i=0;i<fls.length;i++) urls.push(await subirBinarioDrive(fls[i], base, `Prova_${Date.now()}_${i}_${fls[i].name}`, token));
         await fetch('/concluir_montagem/'+oid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fotos:urls})});
         location.reload();
-    }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='Enviar Fotos e Concluir';}
+    }catch(err){gToken=''; sessionStorage.removeItem('g_token'); alert('Erro: '+err.message); btn.disabled=false; btn.innerText='Enviar Fotos e Concluir';}
 }
+
 function abrirAba(n){['os','novo','users'].forEach(a=>{let s=document.getElementById('sec_'+a),b=document.getElementById('tab_'+a);if(s)s.style.display=(a===n)?'block':'none';if(b)b.className=(a===n)?'btn bb':'btn bz'})}
 let ctx=null;function ativarSom(){ctx=new(window.AudioContext||window.webkitAudioContext)();bipe();alert('Som ativado!')}
 function bipe(){if(!ctx)return;let o=ctx.createOscillator();o.frequency.setValueAtTime(880,ctx.currentTime);o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.4)}
