@@ -9,13 +9,6 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "rpg_gestao_2027_chave_mestra")
 supabase = create_client(os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_KEY"))
 
-MESES = {1:"01-Janeiro",2:"02-Fevereiro",3:"03-Marco",4:"04-Abril",5:"05-Maio",6:"06-Junho",7:"07-Julho",8:"08-Agosto",9:"09-Setembro",10:"10-Outubro",11:"11-Novembro",12:"12-Dezembro"}
-limpar = lambda t: re.sub(r'[^a-zA-Z0-9._-]', '_', str(t)).strip() or "Sem_Info"
-
-def upload_nuvem(bytes_arq, destino, mime="application/octet-stream"):
-    supabase.storage.from_("arquivos-os").upload(path=destino, file=bytes_arq, file_options={"content-type": mime, "upsert": "true"})
-    return supabase.storage.from_("arquivos-os").get_public_url(destino)
-
 @app.route('/manifest.json')
 def manifest():
     return send_file('manifest.json', mimetype='application/manifest+json')
@@ -35,29 +28,21 @@ def icon_png():
 @app.route('/novo_servico', methods=['POST'])
 def novo_servico():
     if session.get('perfil') != 'MASTER':
-        return redirect('/')
-    try:
-        os_n = request.form['numero_os'].strip()
-        cli = request.form['cliente'].strip()
-        tip = request.form['tipo'].strip()
-        hor = request.form['hora'].strip()
-        obs = request.form.get('observacoes', '').strip()
-        try:
-            dt_obj = datetime.strptime(request.form['data'], "%Y-%m-%d")
-            dat = dt_obj.strftime("%d/%m/%Y")
-        except Exception:
-            dt_obj = datetime.now()
-            dat = request.form['data']
-        pasta = f"{dt_obj.year}/{MESES[dt_obj.month]}/{dat.replace('/','-')}/OS_{limpar(os_n)}_{limpar(cli)}"
-        url_os = ""
-        fo = request.files.get('arquivo_os')
-        if fo and fo.filename:
-            url_os = upload_nuvem(fo.read(), f"{pasta}/OS_{limpar(os_n)}_{limpar(fo.filename)}", fo.mimetype or "application/pdf")
-        lays = [upload_nuvem(fl.read(), f"{pasta}/Layout_{i}_{limpar(fl.filename)}", fl.mimetype or "application/octet-stream") for i, fl in enumerate(request.files.getlist('layouts'), 1) if fl and fl.filename]
-        supabase.table("agendamentos").insert({"numero_os": os_n, "cliente": cli, "tipo": tip, "data": dat, "hora": hor, "observacoes": obs, "caminho_pdf": url_os, "caminhos_layouts": json.dumps(lays), "pasta_os": pasta, "status_etapa": "AGUARDANDO DISTRIBUICAO"}).execute()
-        return redirect('/')
-    except Exception as e:
-        return f"<h3>Erro ao salvar OS:</h3><pre>{e}</pre><br><a href='/'>Voltar</a>", 500
+        return jsonify({"erro": "Acesso negado"}), 403
+    d = request.json
+    supabase.table("agendamentos").insert({
+        "numero_os": d['numero_os'],
+        "cliente": d['cliente'],
+        "tipo": d['tipo'],
+        "data": d['data'],
+        "hora": d['hora'],
+        "observacoes": d.get('observacoes', ''),
+        "caminho_pdf": d.get('caminho_pdf', ''),
+        "caminhos_layouts": json.dumps(d.get('caminhos_layouts', [])),
+        "pasta_os": d.get('pasta_os', ''),
+        "status_etapa": "AGUARDANDO DISTRIBUICAO"
+    }).execute()
+    return jsonify({"ok": True})
 @app.route('/api/alertas')
 def api_alertas():
     if 'user' not in session:
@@ -149,7 +134,7 @@ def index():
     if perfil == 'MASTER':
         h += "<div style='display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap'><button id='tab_os' onclick=\"abrirAba('os')\" class='btn bb' style='font-size:14px;padding:10px 16px'>Acompanhamento de OS</button><button id='tab_novo' onclick=\"abrirAba('novo')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Novo Servico (OS)</button><button id='tab_users' onclick=\"abrirAba('users')\" class='btn bz' style='font-size:14px;padding:10px 16px'>Cadastrar Usuarios</button></div>"
         lu = "".join([f"<li>{u['nome']} (<b>{u['perfil']}</b> - Senha: {u['senha']}) <a href='/del_user/{u['id']}' style='color:red'>[X]</a></li>" for u in todos_u if u['perfil'] != 'MASTER'])
-        h += f"<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form method='POST' action='/novo_servico' enctype='multipart/form-data'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' name='numero_os' required></div><div><label><b>Cliente:</b></label><input type='text' name='cliente' required></div><div><label><b>Servico:</b></label><input type='text' name='tipo' required></div><div><label><b>Data Entrega:</b></label><input type='date' name='data' required></div><div><label><b>Hora Entrega:</b></label><input type='time' name='hora' required></div><div><label><b>Observacoes:</b></label><input type='text' name='observacoes'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' name='arquivo_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts (Varios):</b></label><input type='file' name='layouts' accept='.pdf,.jpg,.jpeg,image/*' multiple><button type='submit' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO</button></form></div>"
+        h += """<div id='sec_novo' class='card' style='display:none;border-top:4px solid #28a745'><h3>Agendar Novo Servico (OS)</h3><form id='form_os' onsubmit='enviarOSDireto(event)'><div style='display:grid;grid-template-columns:1fr 1fr;gap:8px'><div><label><b>N da OS:</b></label><input type='text' id='f_os' required></div><div><label><b>Cliente:</b></label><input type='text' id='f_cli' required></div><div><label><b>Servico:</b></label><input type='text' id='f_tip' required></div><div><label><b>Data Entrega:</b></label><input type='date' id='f_dat' required></div><div><label><b>Hora Entrega:</b></label><input type='time' id='f_hor' required></div><div><label><b>Observacoes:</b></label><input type='text' id='f_obs'></div></div><label><b>Anexar OS (PDF/JPEG):</b></label><input type='file' id='f_arq_os' accept='.pdf,.jpg,.jpeg,image/*'><label><b>Anexar Layouts (Varios):</b></label><input type='file' id='f_lays' accept='.pdf,.jpg,.jpeg,image/*' multiple><button type='submit' id='btn_salvar_os' class='btn bg' style='width:100%;padding:10px'>AGENDAR SERVICO</button></form></div>"""
         h += f"<div id='sec_users' class='card' style='display:none;border-top:4px solid #007bff'><h3>Cadastrar Novo Usuario</h3><form method='POST' action='/add_user'><input type='text' name='nome' placeholder='Nome' required><input type='text' name='senha' placeholder='Senha' required><select name='perfil'><option value='OPERADOR'>Operador de Producao</option><option value='MONTADOR'>Supervisor de Montagem</option><option value='SUPERVISOR'>Supervisor de Producao</option><option value='SUPERIOR'>Diretoria / Superior (Provas)</option></select><button type='submit' class='btn bb'>+ CADASTRAR</button></form><ul>{lu}</ul></div>"
     h += "<div id='sec_os'>"
     for r in os_list:
@@ -171,11 +156,53 @@ def index():
         if perfil in ('OPERADOR','MASTER','SUPERVISOR'):
             ac += f"<a href='/etapa_op_ok/{r['id']}' class='btn bg'>Producao Concluida</a>"
         if perfil in ('MONTADOR','MASTER'):
-            ac += f"<form method='POST' action='/concluir_montagem/{r['id']}' enctype='multipart/form-data' style='margin-top:8px;background:#f8f9fa;padding:8px;border-radius:5px'><label><b>Fotos Prova Execucao:</b></label><input type='file' name='fotos' accept='image/*' capture='environment' multiple required><button type='submit' class='btn bg' style='width:100%'>Enviar Fotos e Concluir</button></form>"
+            ac += f"<form onsubmit='enviarFotosDireto(event, {r['id']}, \"{r.get('pasta_os') or ''}\")' style='margin-top:8px;background:#f8f9fa;padding:8px;border-radius:5px'><label><b>Fotos Prova Execucao:</b></label><input type='file' id='f_prova_{r['id']}' accept='image/*' capture='environment' multiple required><button type='submit' id='btn_prova_{r['id']}' class='btn bg' style='width:100%'>Enviar Fotos e Concluir</button></form>"
         if perfil == 'MASTER':
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
-    h += "</div><script>function abrirAba(n){['os','novo','users'].forEach(a=>{let s=document.getElementById('sec_'+a),b=document.getElementById('tab_'+a);if(s)s.style.display=(a===n)?'block':'none';if(b)b.className=(a===n)?'btn bb':'btn bz'})}let ctx=null;function ativarSom(){ctx=new(window.AudioContext||window.webkitAudioContext)();bipe();alert('Som ativado!')}function bipe(){if(!ctx)return;let o=ctx.createOscillator();o.frequency.setValueAtTime(880,ctx.currentTime);o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.4)}let ult=0;function chk(){fetch('/api/alertas').then(r=>r.json()).then(d=>{let b=document.getElementById('pa');if(!d.length){b.innerHTML='';return}let s='',u=false;d.forEach(a=>{if(a.atrasado)u=true;s+=`<div class='${a.atrasado?'al at':'al'}'><b>${a.atrasado?'ATRASADO ('+a.min+'m)':'Faltam '+a.hrs+'h'} - OS ${a.os} (${a.cliente})</b><br>${a.status}</div>`});b.innerHTML=s;if(Date.now()-ult>(u?1800000:7200000)){bipe();ult=Date.now()}})}setInterval(chk,15000);chk();</script></body></html>"
+    h += """</div><script>
+const SB_URL='https://supabase.co';
+const SB_KEY='sb_publishable_q2-XwGSdNhSh5wpg9V_Teg_N91q_7_f';
+async function subirSB(file, path){
+    let r=await fetch(`${SB_URL}/storage/v1/object/arquivos-os/${path}`,{method:'POST',headers:{'Authorization':`Bearer ${SB_KEY}`,'apikey':SB_KEY,'x-upsert':'true'},body:file});
+    if(!r.ok) throw new Error('Falha upload: '+await r.text());
+    return `${SB_URL}/storage/v1/object/public/arquivos-os/${path}`;
+}
+async function enviarOSDireto(e){
+    e.preventDefault();
+    let btn=document.getElementById('btn_salvar_os'); btn.disabled=true; btn.innerText='Enviando arquivos...';
+    try{
+        let os_n=document.getElementById('f_os').value.trim(), cli=document.getElementById('f_cli').value.trim();
+        let d_raw=document.getElementById('f_dat').value, p=d_raw.split('-'), dat=`${p[2]}/${p[1]}/${p[0]}`;
+        let pasta=`${p[0]}/${p[1]}/${d_raw}/OS_${os_n.replace(/[^a-zA-Z0-9]/g,'_')}`;
+        let url_os='', fo=document.getElementById('f_arq_os').files[0];
+        if(fo) url_os=await subirSB(fo, `${pasta}/OS_${Date.now()}_${fo.name.replace(/[^a-zA-Z0-9.]/g,'_')}`);
+        let lays=[], fls=document.getElementById('f_lays').files;
+        for(let i=0;i<fls.length;i++){
+            btn.innerText=`Enviando Layout ${i+1} de ${fls.length}...`;
+            lays.push(await subirSB(fls[i], `${pasta}/Layout_${i+1}_${Date.now()}_${fls[i].name.replace(/[^a-zA-Z0-9.]/g,'_')}`));
+        }
+        btn.innerText='Salvando no banco...';
+        await fetch('/novo_servico',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({numero_os:os_n,cliente:cli,tipo:document.getElementById('f_tip').value.trim(),data:dat,hora:document.getElementById('f_hor').value,observacoes:document.getElementById('f_obs').value,caminho_pdf:url_os,caminhos_layouts:lays,pasta_os:pasta})});
+        location.reload();
+    }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='AGENDAR SERVICO';}
+}
+async function enviarFotosDireto(e, oid, pasta){
+    e.preventDefault();
+    let btn=document.getElementById('btn_prova_'+oid); btn.disabled=true; btn.innerText='Enviando fotos...';
+    try{
+        let fls=document.getElementById('f_prova_'+oid).files, urls=[];
+        let base=pasta || ('OS_'+oid);
+        for(let i=0;i<fls.length;i++) urls.push(await subirSB(fls[i], `${base}/Fotos_Execucao/Prova_${Date.now()}_${i}.jpg`));
+        await fetch('/concluir_montagem/'+oid,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fotos:urls})});
+        location.reload();
+    }catch(err){alert('Erro: '+err.message); btn.disabled=false; btn.innerText='Enviar Fotos e Concluir';}
+}
+function abrirAba(n){['os','novo','users'].forEach(a=>{let s=document.getElementById('sec_'+a),b=document.getElementById('tab_'+a);if(s)s.style.display=(a===n)?'block':'none';if(b)b.className=(a===n)?'btn bb':'btn bz'})}
+let ctx=null;function ativarSom(){ctx=new(window.AudioContext||window.webkitAudioContext)();bipe();alert('Som ativado!')}
+function bipe(){if(!ctx)return;let o=ctx.createOscillator();o.frequency.setValueAtTime(880,ctx.currentTime);o.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.4)}
+let ult=0;function chk(){fetch('/api/alertas').then(r=>r.json()).then(d=>{let b=document.getElementById('pa');if(!d.length){b.innerHTML='';return}let s='',u=false;d.forEach(a=>{if(a.atrasado)u=true;s+=`<div class='${a.atrasado?'al at':'al'}'><b>${a.atrasado?'ATRASADO ('+a.min+'m)':'Faltam '+a.hrs+'h'} - OS ${a.os} (${a.cliente})</b><br>${a.status}</div>`});b.innerHTML=s;if(Date.now()-ult>(u?1800000:7200000)){bipe();ult=Date.now()}})}setInterval(chk,15000);chk();
+</script></body></html>"""
     return h
 
 @app.route('/add_user', methods=['POST'])
@@ -212,16 +239,12 @@ def atribuir_mt(oid):
 
 @app.route('/concluir_montagem/<int:oid>', methods=['POST'])
 def concluir_montagem(oid):
-    rows = supabase.table("agendamentos").select("*").eq("id", oid).execute().data
+    rows = supabase.table("agendamentos").select("fotos_execucao").eq("id", oid).execute().data
     if rows:
-        r = rows[0]
-        p_nuvem = r.get('pasta_os') or f"OS_{limpar(r['numero_os'])}"
-        fa = json.loads(r['fotos_execucao']) if r.get('fotos_execucao') else []
-        for f in request.files.getlist('fotos'):
-            if f.filename:
-                fa.append(upload_nuvem(f.read(), f"{p_nuvem}/Fotos_Execucao/Prova_{datetime.now().strftime('%H%M%S')}_{limpar(f.filename)}", f.mimetype or "image/jpeg"))
+        fa = json.loads(rows[0]['fotos_execucao']) if rows[0].get('fotos_execucao') else []
+        fa.extend(request.json.get('fotos', []))
         supabase.table("agendamentos").update({"fotos_execucao": json.dumps(fa), "status_etapa": "MONTAGEM CONCLUIDA (Aguardando Baixa Master)"}).eq("id", oid).execute()
-    return redirect('/')
+    return jsonify({"ok": True})
 
 @app.route('/baixa_master/<int:oid>')
 def baixa_master(oid):
