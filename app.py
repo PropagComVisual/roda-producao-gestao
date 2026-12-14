@@ -17,22 +17,6 @@ def upload_nuvem(bytes_arq, destino, mime="application/octet-stream"):
     supabase.storage.from_("arquivos-os").upload(path=destino, file=bytes_arq, file_options={"content-type": mime, "upsert": "true"})
     return supabase.storage.from_("arquivos-os").get_public_url(destino)
 
-def processar_os_retrato(fs):
-    dados = fs.read()
-    if fs.filename.lower().endswith(".pdf"):
-        try:
-            doc = fitz.open(stream=dados, filetype="pdf")
-            for p in doc:
-                if p.rect.width > p.rect.height:
-                    p.set_rotation((p.rotation + 90) % 360)
-            out = io.BytesIO()
-            doc.save(out)
-            doc.close()
-            return out.getvalue(), "application/pdf"
-        except Exception:
-            pass
-    return dados, fs.mimetype or "application/octet-stream"
-
 @app.route('/manifest.json')
 def manifest(): return send_file('manifest.json', mimetype='application/manifest+json')
 
@@ -57,6 +41,13 @@ def novo_servico():
         url_os = ""
         fo = request.files.get('arquivo_os')
         if fo and fo.filename:
+            url_os = upload_nuvem(fo.read(), f"{pasta}/OS_{limpar(os_n)}_{limpar(fo.filename)}", fo.mimetype or "application/pdf")
+        lays = [upload_nuvem(fl.read(), f"{pasta}/Layout_{i}_{limpar(fl.filename)}", fl.mimetype or "application/octet-stream") for i, fl in enumerate(request.files.getlist('layouts'), 1) if fl and fl.filename]
+        supabase.table("agendamentos").insert({"numero_os": os_n, "cliente": cli, "tipo": tip, "data": dat, "hora": hor, "observacoes": obs, "caminho_pdf": url_os, "caminhos_layouts": json.dumps(lays), "pasta_os": pasta, "status_etapa": "AGUARDANDO DISTRIBUICAO"}).execute()
+        return redirect('/')
+    except Exception as e:
+        return f"<h3>Erro ao salvar OS:</h3><pre>{e}</pre><br><a href='/'>Voltar</a>", 500
+
             b, m = processar_os_retrato(fo)
             url_os = upload_nuvem(b, f"{pasta}/OS_{limpar(os_n)}_{limpar(fo.filename)}", m)
         lays = [upload_nuvem(fl.read(), f"{pasta}/Layout_{i}_{limpar(fl.filename)}", fl.mimetype or "application/octet-stream") for i, fl in enumerate(request.files.getlist('layouts'), 1) if fl and fl.filename]
