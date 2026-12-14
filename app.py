@@ -161,10 +161,10 @@ def index():
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
     h += """</div><script>
-const CLIENT_ID='254253549630-igig8kp8f75g9fpebajvt6un7mqd0dpj'+'.apps.googleusercontent.com';
-const G_SCOPE='https://www.googleapis.'+'com/auth/drive.file';
-const G_FILES='https://www.googleapis.'+'com/drive/v3/files';
-const G_UPLOAD='https://www.googleapis.'+'com/upload/drive/v3/files?uploadType=resumable';
+const CLIENT_ID='254253549630-igig8kp8f75g9fpebajvt6un7mqd0dpj'+'.apps.googleusercontent'+'.com';
+const G_SCOPE='https://www.googleapis'+'.com/auth/drive.file';
+const G_FILES='https://www.googleapis'+'.com/drive/v3/files';
+const G_UPLOAD='https://www.googleapis'+'.com/upload/drive/v3/files?uploadType=resumable';
 const MESES_N={'01':'01-Janeiro','02':'02-Fevereiro','03':'03-Marco','04':'04-Abril','05':'05-Maio','06':'06-Junho','07':'07-Julho','08':'08-Agosto','09':'09-Setembro','10':'10-Outubro','11':'11-Novembro','12':'12-Dezembro'};
 let gToken=sessionStorage.getItem('g_token')||'';
 
@@ -172,7 +172,7 @@ function carregarScriptGoogle(){
     return new Promise((res,rej)=>{
         if(typeof google!=='undefined') return res();
         let s=document.createElement('script');
-        s.src='https://accounts.google.'+'com/gsi/client';
+        s.src='https://accounts.google'+'.com/gsi/client';
         s.onload=res;
         s.onerror=()=>rej(new Error('Falha ao carregar biblioteca Google'));
         document.head.appendChild(s);
@@ -227,7 +227,7 @@ async function subirBinarioDrive(file, caminhoPastas, nomeFinal, token){
         headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
         body:JSON.stringify({role:'reader',type:'anyone'})
     });
-    return 'https://drive.'+'https://google.com;
+    return 'https://drive.'+'google.'+'com/uc?export=download&id='+fData.id;
 }
 
 async function enviarOSDrive(e){
