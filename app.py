@@ -161,7 +161,7 @@ def index():
             ac += f"<div style='margin-top:6px'><a href='/baixa_master/{r['id']}' class='btn br' onclick=\"return confirm('Baixa definitiva?')\">BAIXA MASTER</a></div>"
         h += f"<div class='card'><div style='display:flex;justify-content:space-between'><b>OS: {r['numero_os']} - {r['cliente']}</b><span class='bdg'>{r['status_etapa']}</span></div><p><b>Servico:</b> {r['tipo']} | <b>Prazo:</b> {r['data']} {r['hora']}<br><b>Op:</b> {r.get('operador_resp') or '-'} | <b>Mont:</b> {r.get('montador_resp') or '-'}</p><div>{links}</div>{lf}<div style='margin-top:6px'>{ac}</div></div>"
     h += """</div><script>
-const SB_URL='https://supabase.co';
+const SB_URL='https://' + 'vbjxgifiptfjizervyii' + '.supabase.co';
 const SB_KEY='sb_publishable_q2-XwGSdNhSh5wpg9V_Teg_N91q_7_f';
 async function subirSB(file, path){
     let r=await fetch(`${SB_URL}/storage/v1/object/arquivos-os/${path}`,{method:'POST',headers:{'Authorization':`Bearer ${SB_KEY}`,'apikey':SB_KEY,'x-upsert':'true'},body:file});
