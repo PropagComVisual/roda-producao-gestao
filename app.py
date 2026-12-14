@@ -22,24 +22,19 @@ def processar_os_retrato(fs):
     if fs.filename.lower().endswith(".pdf"):
         try:
             doc = fitz.open(stream=dados, filetype="pdf")
-            novo = fitz.open()
             for p in doc:
-                pix = p.get_pixmap(dpi=130)
-                img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples).rotate(-90, expand=True)
-                buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=85)
-                n = novo.new_page(width=595, height=842)
-                n.insert_image(n.rect, stream=buf.getvalue())
-                pix = None
+                if p.rect.width > p.rect.height:
+                    p.set_rotation((p.rotation + 90) % 360)
             out = io.BytesIO()
-            novo.save(out)
-            novo.close()
+            doc.save(out)
             doc.close()
             return out.getvalue(), "application/pdf"
         except Exception:
             pass
     return dados, fs.mimetype or "application/octet-stream"
 
+@app.route('/manifest.json')
+def manifest(): return send_file('manifest.json', mimetype='application/manifest+json')
 
 @app.route('/icon.png')
 def icon_png():
@@ -53,11 +48,23 @@ def icon_png():
 @app.route('/novo_servico', methods=['POST'])
 def novo_servico():
     if session.get('perfil') != 'MASTER': return redirect('/')
-    os_n, cli, tip = request.form['numero_os'].strip(), request.form['cliente'].strip(), request.form['tipo'].strip()
-    hor, obs = request.form['hora'].strip(), request.form.get('observacoes', '').strip()
-    try: dt_obj = datetime.strptime(request.form['data'], "%Y-%m-%d"); dat = dt_obj.strftime("%d/%m/%Y")
-    except Exception: dt_obj = datetime.now(); dat = request.form['data']
-    pasta = f"{dt_obj.year}/{MESES[dt_obj.month]}/{dat.replace('/','-')}/OS_{limpar(os_n)}_{limpar(cli)}"
+    try:
+        os_n, cli, tip = request.form['numero_os'].strip(), request.form['cliente'].strip(), request.form['tipo'].strip()
+        hor, obs = request.form['hora'].strip(), request.form.get('observacoes', '').strip()
+        try: dt_obj = datetime.strptime(request.form['data'], "%Y-%m-%d"); dat = dt_obj.strftime("%d/%m/%Y")
+        except Exception: dt_obj = datetime.now(); dat = request.form['data']
+        pasta = f"{dt_obj.year}/{MESES[dt_obj.month]}/{dat.replace('/','-')}/OS_{limpar(os_n)}_{limpar(cli)}"
+        url_os = ""
+        fo = request.files.get('arquivo_os')
+        if fo and fo.filename:
+            b, m = processar_os_retrato(fo)
+            url_os = upload_nuvem(b, f"{pasta}/OS_{limpar(os_n)}_{limpar(fo.filename)}", m)
+        lays = [upload_nuvem(fl.read(), f"{pasta}/Layout_{i}_{limpar(fl.filename)}", fl.mimetype or "application/octet-stream") for i, fl in enumerate(request.files.getlist('layouts'), 1) if fl and fl.filename]
+        supabase.table("agendamentos").insert({"numero_os": os_n, "cliente": cli, "tipo": tip, "data": dat, "hora": hor, "observacoes": obs, "caminho_pdf": url_os, "caminhos_layouts": json.dumps(lays), "pasta_os": pasta, "status_etapa": "AGUARDANDO DISTRIBUICAO"}).execute()
+        return redirect('/')
+    except Exception as e:
+        return f"<h3>Erro ao salvar OS:</h3><pre>{e}</pre><br><a href='/'>Voltar</a>", 500
+
     url_os = ""
     fo = request.files.get('arquivo_os')
     if fo and fo.filename:
